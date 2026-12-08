@@ -39,14 +39,15 @@ textarea{width:100%;font:inherit;color:inherit;background:var(--card);border:0;b
 <form id="add"><input id="n" placeholder="サービス名" aria-label="サービス名" required><input id="p" type="number" min="0" placeholder="円" aria-label="金額" required><span>月額</span><button>追加する</button></form>
 <h2>金額を直す</h2>
 <div id="list"></div>
-<small>最初に入っている金額は試作用の仮の値です。実際の契約に合わせて直してください。入力内容はページを閉じると消えます。</small>
+<small>最初に入っている金額は試作用の仮の値です。実際の契約に合わせて直してください。入力内容はこの端末に保存されます。</small>
 <section id="reqbox" hidden><h2>要望を送る</h2><textarea id="req" rows="3" maxlength="300" aria-label="要望" placeholder="追加してほしいサービス、価格の間違いなど"></textarea><button type="button" id="send">送信する</button><small id="sent" role="status">送った内容は開発者が確認できます。</small></section>
 <section id="admin" hidden><h2>開発者用：価格一覧</h2><small id="upd"></small><textarea id="cat" rows="12" aria-label="価格一覧（サービス名,月額）"></textarea><button type="button" id="save">一覧を保存</button> <button type="button" id="ask">AI確認用の文章を作る</button><small id="msg" role="status"></small><textarea id="prompt" rows="8" aria-label="AI確認用の文章" hidden></textarea><h2>届いた要望</h2><ul id="reqs"></ul></section>
 </main>
 <script>
 const S=[["Netflix",1590],["Amazon プライム",600],["YouTube Premium",1280],["Disney+",1140],["U-NEXT",2189],["Spotify",1080],["Apple Music",1080],["iCloud+",150],["Nintendo Switch Online",306],["PlayStation Plus",850],["ChatGPT Plus",3000],["Duolingo",1300]].map(([n,p])=>({n,p,c:1,on:false}));
 const $=id=>document.getElementById(id),yen=v=>"¥"+Math.round(v).toLocaleString("ja-JP");
-function total(){const y=S.filter(s=>s.on).reduce((a,s)=>a+s.p*(s.c?12:1),0);$("year").textContent=yen(y);$("month").textContent="月あたり "+yen(y/12)}
+function total(){try{localStorage.setItem("savey",JSON.stringify(S))}catch(e){}
+const y=S.filter(s=>s.on).reduce((a,s)=>a+s.p*(s.c?12:1),0);$("year").textContent=yen(y);$("month").textContent="月あたり "+yen(y/12)}
 function el(t,props){return Object.assign(document.createElement(t),props)}
 function draw(){
 $("chips").replaceChildren(...S.map(s=>{const b=el("button",{type:"button",textContent:s.n});b.setAttribute("aria-pressed",s.on);b.onclick=()=>{s.on=!s.on;b.setAttribute("aria-pressed",s.on);list();total()};return b}));
@@ -58,6 +59,7 @@ i.oninput=()=>{s.p=Math.max(0,+i.value||0);total()};c.onchange=()=>{s.c=+c.value
 r.append(el("span",{textContent:s.n}),i,c);return r});
 $("list").replaceChildren(...(rows.length?rows:[el("p",{textContent:"上から選ぶと、ここで金額を変更できます。"})]))}
 $("add").onsubmit=e=>{e.preventDefault();S.push({n:$("n").value,p:Math.max(0,+$("p").value),c:1,on:true});e.target.reset();draw()};
+try{const d=JSON.parse(localStorage.getItem("savey"));if(Array.isArray(d))S.splice(0,S.length,...d)}catch(e){}
 draw();
 const lines=a=>a.map(x=>x.n+","+x.p).join("\n");
 const parse=t=>t.split("\n").filter(l=>l.trim()).map(l=>{const k=l.lastIndexOf(","),n=l.slice(0,k).trim(),v=l.slice(k+1).trim();if(k<1||!n||!/^\d+$/.test(v))throw new Error(l);return{n,p:+v}});
