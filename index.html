@@ -1,84 +1,110 @@
 <!doctype html>
-<html lang="ja">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SAVEY サブスク年間総額チェック</title>
-<link rel="manifest" href="manifest.json">
-<meta name="claude:search" content="使っているサブスクをタップすると年間と月間の合計がわかる試作アプリ。金額と支払い周期は編集でき、独自サービスの追加、要望の送信ができ、開発者は価格一覧を更新できる。サブスク管理、固定費計算。">
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff"><title>SAVEY</title><link rel="manifest" href="manifest.json">
 <style>
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#eef3ff;--fg:#14205c;--card:#fff;--on:#2f4bd8;--hi:#ffd84a;color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1638;--fg:#eaf0ff;--card:#1b2454;--on:#5470ff;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#0f1638;--fg:#eaf0ff;--card:#1b2454;--on:#5470ff;color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,"Hiragino Sans",sans-serif}
-main{max-width:480px;margin:auto;padding:16px}
-header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--hi);color:#14205c;border-radius:0 0 24px 24px;padding:14px 20px;z-index:11}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:12}
-#year{font-size:clamp(40px,13vw,60px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
-h1,h2{font-size:15px;margin:0}
-h2{margin:20px 0 8px}
-#chips{display:flex;flex-wrap:wrap;gap:8px}
-button,input,select{font:inherit;color:inherit;border:2px solid transparent;border-radius:12px;background:var(--card);padding:8px 12px}
-button[aria-pressed=true]{background:var(--on);color:#fff}
-:focus-visible{outline:3px solid var(--on);outline-offset:2px}
-.row,form{display:grid;grid-template-columns:1fr 90px 76px;gap:6px;align-items:center;margin-bottom:6px}
-.row input,.row select,form input{width:100%;min-width:0;padding:8px}
-form button{grid-column:1/-1}
-small{display:block}
-textarea{width:100%;font:inherit;color:inherit;background:var(--card);border:0;border-radius:12px;padding:10px}
-#reqs li{white-space:pre-wrap;overflow-wrap:anywhere}
-</style>
-</head>
-<body>
-<main>
-<header><h1>SAVEY　あなたのサブスクは年間</h1><div id="year" aria-live="polite">¥0</div><div id="month">月あたり ¥0</div></header>
-<h2>使っているものをタップ</h2>
-<div id="chips"></div>
-<h2>独自のサービスを追加</h2>
-<form id="add"><input id="n" placeholder="サービス名" aria-label="サービス名" required><input id="p" type="number" min="0" placeholder="円" aria-label="金額" required><span>月額</span><button>追加する</button></form>
-<h2>金額を直す</h2>
-<div id="list"></div>
-<small>最初に入っている金額は試作用の仮の値です。実際の契約に合わせて直してください。入力内容はこの端末に保存されます。</small>
-<section id="reqbox" hidden><h2>要望を送る</h2><textarea id="req" rows="3" maxlength="300" aria-label="要望" placeholder="追加してほしいサービス、価格の間違いなど"></textarea><button type="button" id="send">送信する</button><small id="sent" role="status">送った内容は開発者が確認できます。</small></section>
-<section id="admin" hidden><h2>開発者用：価格一覧</h2><small id="upd"></small><textarea id="cat" rows="12" aria-label="価格一覧（サービス名,月額）"></textarea><button type="button" id="save">一覧を保存</button> <button type="button" id="ask">AI確認用の文章を作る</button><small id="msg" role="status"></small><textarea id="prompt" rows="8" aria-label="AI確認用の文章" hidden></textarea><h2>届いた要望</h2><ul id="reqs"></ul></section>
-</main>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#17251f;font:15px/1.6 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) 18px calc(90px + env(safe-area-inset-bottom))}
+h1{font-size:20px;margin:8px 0 16px}h2{font-size:15px;margin:24px 0 8px}a{color:#1f7a5a;text-decoration:none}
+.card{background:#f3f7f5;border-radius:18px;padding:16px;margin-bottom:10px}
+.hero{background:#1f7a5a;color:#fff}.big{font-size:44px;font-weight:800;line-height:1.2}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;color:inherit;border-bottom:1px solid #e8eeeb}
+.row>div{flex:1;min-width:0;overflow-wrap:anywhere}.row small{display:block;color:#66756e}
+.ic{width:42px;height:42px;border-radius:13px;background:#d8efe4;color:#175c44;display:grid;place-items:center;font-weight:800;flex:none}
+input,select,button,.btn{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid #ccd8d2;background:#fff;color:inherit;display:block;text-align:center}
+input,select{text-align:left;margin:4px 0 12px}.main{background:#1f7a5a;color:#fff;border:0;font-weight:700}.del{color:#b3261e}
+.two{display:flex;gap:8px;margin:8px 0}.on{background:#d8efe4;font-weight:700}
+.donut{width:150px;height:150px;border-radius:50%;margin:4px auto 12px;mask:radial-gradient(circle,#0000 48px,#000 49px)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:3px}.cal span{padding:8px 0;border-radius:8px}
+.ad{border:1px dashed #b8c4be;color:#7b8982;text-align:center;padding:14px;margin-top:24px;border-radius:10px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #e0e8e4;padding-bottom:env(safe-area-inset-bottom)}
+nav a{flex:1;text-align:center;font-size:12px;padding:8px;color:#7b8982}nav a.cur{color:#1f7a5a;font-weight:700}
+svg{display:block;margin:auto;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}
+</style></head><body><main id="app"></main><nav id="nav"></nav>
 <script>
-const S=[["Netflix",1590],["Amazon プライム",600],["YouTube Premium",1280],["Disney+",1140],["U-NEXT",2189],["Spotify",1080],["Apple Music",1080],["iCloud+",150],["Nintendo Switch Online",306],["PlayStation Plus",850],["ChatGPT Plus",3000],["Duolingo",1300]].map(([n,p])=>({n,p,c:1,on:false}));
-const $=id=>document.getElementById(id),yen=v=>"¥"+Math.round(v).toLocaleString("ja-JP");
-function total(){try{localStorage.setItem("savey",JSON.stringify(S))}catch(e){}
-const y=S.filter(s=>s.on).reduce((a,s)=>a+s.p*(s.c?12:1),0);$("year").textContent=yen(y);$("month").textContent="月あたり "+yen(y/12)}
-function el(t,props){return Object.assign(document.createElement(t),props)}
-function draw(){
-$("chips").replaceChildren(...S.map(s=>{const b=el("button",{type:"button",textContent:s.n});b.setAttribute("aria-pressed",s.on);b.onclick=()=>{s.on=!s.on;b.setAttribute("aria-pressed",s.on);list();total()};return b}));
-list();total()}
-function list(){
-const rows=S.filter(s=>s.on).map(s=>{const r=el("div",{className:"row"}),i=el("input",{type:"number",min:0,value:s.p,ariaLabel:s.n+"の金額"}),c=el("select",{ariaLabel:s.n+"の支払い周期"});
-c.append(new Option("月額",1),new Option("年額",0));c.value=s.c;
-i.oninput=()=>{s.p=Math.max(0,+i.value||0);total()};c.onchange=()=>{s.c=+c.value;total()};
-r.append(el("span",{textContent:s.n}),i,c);return r});
-$("list").replaceChildren(...(rows.length?rows:[el("p",{textContent:"上から選ぶと、ここで金額を変更できます。"})]))}
-$("add").onsubmit=e=>{e.preventDefault();S.push({n:$("n").value,p:Math.max(0,+$("p").value),c:1,on:true});e.target.reset();draw()};
-try{const d=JSON.parse(localStorage.getItem("savey"));if(Array.isArray(d))S.splice(0,S.length,...d)}catch(e){}
-draw();
-const lines=a=>a.map(x=>x.n+","+x.p).join("\n");
-const parse=t=>t.split("\n").filter(l=>l.trim()).map(l=>{const k=l.lastIndexOf(","),n=l.slice(0,k).trim(),v=l.slice(k+1).trim();if(k<1||!n||!/^\d+$/.test(v))throw new Error(l);return{n,p:+v}});
-function apply(items){for(const x of items){const s=S.find(s=>s.n===x.n);if(s)s.p=x.p;else S.push({n:x.n,p:x.p,c:1,on:false})}for(let i=S.length-1;i>=0;i--)if(!S[i].on&&!items.some(x=>x.n===S[i].n))S.splice(i,1);draw()}
-(async()=>{
-const db=await window.claude?.use("db"),user=await window.claude?.use("user");
-if(!db||!user)return;
-let items=S.map(({n,p})=>({n,p}));
-const ref=db.doc("catalog/main");let loaded=false;
-try{const d=await ref.get();if(d.exists){items=d.data().items;apply(items);$("upd").textContent="最終保存："+d.data().updated}loaded=true}catch(e){$("msg").textContent="一覧を読み込めませんでした。再度開いてください。"}
-const id=await user.id();
-if(id){$("reqbox").hidden=false;$("send").onclick=async()=>{const t=$("req").value.trim();if(!t)return;$("send").disabled=true;
-try{const r=db.doc("requests/"+id),d=await r.get(),old=d.exists?d.data().items:[];await r.set({items:[...old,{t,at:new Date().toLocaleDateString("ja-JP")}].slice(-20)});$("req").value="";$("sent").textContent="送信しました。ありがとうございます。"}catch(e){$("sent").textContent="送信できませんでした。時間をおいて試してください。"}$("send").disabled=false}}
-if(!await user.canEdit())return;
-$("admin").hidden=false;$("cat").value=lines(items);$("save").disabled=!loaded;
-$("save").onclick=async()=>{try{const next=parse($("cat").value),updated=new Date().toLocaleDateString("ja-JP");await ref.set({items:next,updated});items=next;apply(items);$("upd").textContent="最終保存："+updated;$("msg").textContent="保存しました。"}catch(e){$("msg").textContent="保存できません。「サービス名,数字」の形か確認してください："+e.message}};
-$("ask").onclick=()=>{const a=$("prompt");a.hidden=false;a.value="次のサブスクについて、日本向けの料金改定があったかをWeb検索で確認してください。公式サイトを優先し、改定があったものだけを、旧価格・新価格・適用日・プラン名・出典URLつきで教えてください。確認できないものは「未確認」としてください。\n"+$("upd").textContent+"\nサービス名,月額（円）\n"+lines(items);a.select();$("msg").textContent="下の文章をコピーしてAIに送ってください。"};
-try{const q=await db.collection("requests").get();const all=q.docs.flatMap(d=>d.data().items||[]);$("reqs").replaceChildren(...(all.length?all.map(r=>el("li",{textContent:r.at+"　"+r.t})):[el("li",{textContent:"まだありません。"})]))}catch(e){$("reqs").textContent="要望を読み込めませんでした。"}
-})();
-</script>
-</body>
-</html>
+// ---- データ ----
+const CATS=["動画","音楽","ゲーム","学習","その他"],COL=["#175c44","#2e9c73","#7cc7a5","#b9e0ce","#a9b5af"];
+// [名前, カテゴリ, [[プラン, 参考料金, 周期(月数)]]]
+const BASE=[["Netflix","動画",[["広告つきスタンダード",890,1],["スタンダード",1590,1],["プレミアム",2290,1]]],["YouTube Premium","動画",[["個人",1280,1]]],["Amazon プライム","動画",[["月間",600,1],["年間",5900,12]]],["Disney+","動画",[["スタンダード",1140,1]]],["U-NEXT","動画",[["月額",2189,1]]],["Spotify","音楽",[["Standard",980,1]]],["Apple Music","音楽",[["個人",1080,1]]],["Nintendo Switch Online","ゲーム",[["個人12か月",2400,12],["個人1か月",306,1]]],["PlayStation Plus","ゲーム",[["エッセンシャル",850,1]]],["Duolingo","学習",[["Super",1300,1]]],["iCloud+","その他",[["50GB",150,1]]],["ChatGPT Plus","その他",[["Plus",3000,1]]]];
+const iso=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,"0")).join("-");
+const now=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const soon=n=>{const d=now();d.setDate(d.getDate()+n);return iso(d)};
+const make=(name,price,cycle,cat,date,plan="")=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,price,cycle,cat,date,plan});
+const sample=()=>[make("Netflix",1590,1,"動画",soon(3),"スタンダード"),make("Spotify",980,1,"音楽",soon(8),"Standard"),make("YouTube Premium",1280,1,"動画",soon(14),"個人"),make("iCloud+",150,1,"その他",soon(20),"50GB"),make("Nintendo Switch Online",2400,12,"ゲーム",soon(45),"個人12か月")];
+function load(){try{
+const d=JSON.parse(localStorage.getItem("savey2"));if(d)return d;
+const old=JSON.parse(localStorage.getItem("savey"));// 旧版の登録内容を引き継ぐ
+if(old){const items=old.filter(s=>s.on).map(s=>make(s.n,s.p,s.c?1:12,s.g||(BASE.find(b=>b[0]===s.n)||[])[1]||"その他",s.d||""));if(items.length)return{items,name:"",notify:false}}
+}catch(e){}return{items:sample(),name:"",notify:false}}
+let db=load(),filter="",query="",view="list",month=0;
+const save=()=>{try{localStorage.setItem("savey2",JSON.stringify(db))}catch(e){alert("保存できませんでした")}};
+// ---- 計算 ----
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const yen=v=>"¥"+Math.round(v).toLocaleString("ja-JP");
+const per=s=>s.price/s.cycle,total=()=>db.items.reduce((a,s)=>a+per(s),0);
+function payIn(s,y,m){ // 指定月の支払日（なければnull）
+if(!s.date)return null;const[a,b,d]=s.date.split("-").map(Number),t=new Date(y,m,1);
+if(((t.getFullYear()-a)*12+t.getMonth()-b+1)%s.cycle)return null;
+return new Date(y,m,Math.min(d,new Date(y,m+1,0).getDate()))}
+function next(s){const t=now();for(let k=0;k<=s.cycle;k++){const d=payIn(s,t.getFullYear(),t.getMonth()+k);if(d&&d>=t)return d}return null}
+const md=d=>d?(d.getMonth()+1)+"/"+d.getDate():"未設定";
+const upcoming=()=>db.items.map(s=>({s,d:next(s)})).filter(x=>x.d).sort((a,b)=>a.d-b.d);
+const inMonth=k=>{const t=now();return db.items.map(s=>({s,d:payIn(s,t.getFullYear(),t.getMonth()+k)})).filter(x=>x.d).sort((a,b)=>a.d-b.d)};
+// ---- 部品 ----
+const row=(s,sub,right,href="#d/"+s.id)=>`<a class="row" href="${href}"><span class="ic">${esc(s.name[0])}</span><div>${esc(s.name)}<small>${sub}</small></div><b>${right}</b></a>`;
+const items=a=>a.map(s=>row(s,(s.cycle>1?"年払い":"月払い")+"　次回 "+md(next(s)),yen(per(s))+"/月")).join("")||'<p>該当するサービスがありません。<a href="#add">追加する</a></p>';
+const payments=a=>a.map(x=>row(x.s,md(x.d),yen(x.s.price))).join("")||"<p>支払い予定はありません。</p>";
+function chart(){const sum=total();let at=0;
+const g=CATS.map((c,i)=>({c,i,v:db.items.filter(s=>s.cat===c).reduce((a,s)=>a+per(s),0)})).filter(x=>x.v>0);
+if(!sum)return'<p>登録するとグラフが表示されます。</p>';
+return`<div class="donut" style="background:conic-gradient(${g.map(x=>`${COL[x.i]} ${at}% ${at+=x.v/sum*100}%`)})"></div>`+g.map(x=>`<div class="row"><span style="color:${COL[x.i]}">●</span><div>${x.c}<small>${Math.round(x.v/sum*100)}%</small></div><b>${yen(x.v)}</b></div>`).join("")}
+const opts=(a,v)=>a.map(([k,l])=>`<option value="${k}"${k==v?" selected":""}>${l}</option>`).join("");
+const back='<a href="javascript:history.back()">‹ 戻る</a>';
+// ---- 画面 ----
+const pages={
+home:()=>`<h1>SAVEY</h1><div class="card hero">今月のサブスク支出（月額換算）<div class="big">${yen(total())}</div>年間 ${yen(total()*12)}　登録 ${db.items.length}件<br>今月の実際の支払い予定 ${yen(inMonth(0).reduce((a,x)=>a+x.s.price,0))}</div>
+<a class="btn main" href="#add">サービスを追加</a><h2>直近の支払い</h2>${payments(upcoming().slice(0,3))}<a href="#sched">支払い予定をすべて見る</a>
+<h2>カテゴリ別支出</h2>${chart()}<a href="#stats">支出を分析する</a><h2>登録済みサービス</h2>${items(db.items)}<div class="ad">広告スペース</div>`,
+list:()=>`<h1>サービス</h1><input id="q" placeholder="サービス名で検索" value="${esc(query)}"><select id="f">${opts([["","すべてのカテゴリ"],...CATS.map(c=>[c,c])],filter)}</select><div id="res"></div>`,
+add:()=>`<h1>サービスを追加</h1><a class="btn" href="#new/m">手入力で登録</a><h2>一覧から選ぶ</h2><input id="q" placeholder="サービスを検索"><select id="f">${opts([["","すべてのカテゴリ"],...CATS.map(c=>[c,c])],"")}</select><div id="res"></div>`,
+d:s=>`${back}<h1><span class="ic">${esc(s.name[0])}</span>${esc(s.name)}</h1><div class="card">${[["プラン",esc(s.plan||"未設定")],["月額換算",yen(per(s))],["年間換算",yen(per(s)*12)],["支払い周期",s.cycle>1?"年払い":"月払い"],["次回支払い日",md(next(s))],["カテゴリ",s.cat]].map(([k,v])=>`<div class="row"><div>${k}</div><b>${v}</b></div>`).join("")}</div><a class="btn main" href="#edit/${s.id}">編集</a><div class="two"><button class="del" id="del">削除</button></div>`,
+form:(s,plans)=>`${back}<h1>${s.id?"編集":"登録"}</h1><form id="form">${plans?`<label>プラン（料金は参考値）<select id="pl">${opts(plans.map((p,i)=>[i,p[0]]),0)}</select></label>`:`<label>プラン名<input name="plan" value="${esc(s.plan)}"></label>`}
+<label>サービス名<input name="name" required value="${esc(s.name)}"></label><label>料金（1回の支払額）<input name="price" type="number" min="0" required value="${s.price}"></label>
+<label>支払い周期<select name="cycle">${opts([[1,"月払い"],[12,"年払い"]],s.cycle)}</select></label><label>カテゴリ<select name="cat">${opts(CATS.map(c=>[c,c]),s.cat)}</select></label>
+<label>次回支払い日<input name="date" type="date" value="${s.date&&next(s)?iso(next(s)):""}"></label><button class="main">${s.id?"保存する":"登録する"}</button></form>`,
+stats:()=>`${back}<h1>支出分析</h1><div class="card">月間 <b>${yen(total())}</b><br>年間 <b>${yen(total()*12)}</b></div><h2>カテゴリ別（月額換算）</h2>${chart()}<h2>サービス別ランキング</h2>${[...db.items].sort((a,b)=>per(b)-per(a)).map((s,i)=>row(s,(i+1)+"位",yen(per(s))+"/月")).join("")}<h2>支払い周期の内訳（月額換算）</h2>${[[1,"月払い"],[12,"年払い"]].map(([c,l])=>{const a=db.items.filter(s=>s.cycle===c);return`<div class="row"><div>${l}<small>${a.length}件</small></div><b>${yen(a.reduce((t,s)=>t+per(s),0))}</b></div>`}).join("")}`,
+sched:()=>{let body=payments(upcoming());
+if(view==="cal"){const t=now(),f=new Date(t.getFullYear(),t.getMonth()+month,1),a=inMonth(month),days=new Date(f.getFullYear(),f.getMonth()+1,0).getDate();
+body=`<div class="two"><button data-m="-1">前の月</button><button data-m="1">次の月</button></div><h2>${f.getFullYear()}年${f.getMonth()+1}月</h2><div class="cal">${[..."日月火水木金土"].map(w=>`<small>${w}</small>`).join("")}${"<i></i>".repeat(f.getDay())}${Array.from({length:days},(_,i)=>`<span class="${a.some(x=>x.d.getDate()===i+1)?"on":""}">${i+1}</span>`).join("")}</div>${payments(a)}`}
+return`${back}<h1>支払い予定</h1><div class="two">${[["list","リスト"],["cal","カレンダー"]].map(([k,l])=>`<button data-v="${k}" class="${view===k?"on":""}">${l}</button>`).join("")}</div>${body}`},
+settings:()=>`<h1>設定</h1><h2>プロフィール</h2><label>ニックネーム<input id="nick" value="${esc(db.name)}"></label>
+<h2>アカウント設定</h2><p>ログイン機能は準備中です。</p><h2>通知設定</h2><label class="row"><div>支払い前の通知<small>準備中のため通知は届きません</small></div><input id="nt" type="checkbox" style="width:auto" ${db.notify?"checked":""}></label>
+<h2>データ管理</h2><button id="demo">サンプルデータに戻す</button><div class="two"><button class="del" id="clear">すべて削除</button></div>
+<h2>プライバシーポリシー（仮）</h2><p>登録内容はこの端末のブラウザ内に保存され、開発者には送信されません。広告を導入する際は内容を改定します。</p><h2>アプリ情報</h2><p>SAVEY（仮称）プロトタイプ 0.2<br>掲載料金は仮の参考値です。</p>`};
+// ---- 画面切り替えと操作 ----
+function results(page){const q=$("q").value.toLowerCase(),f=$("f").value,hit=(n,c)=>n.toLowerCase().includes(q)&&(!f||c===f);
+if(page==="list"){query=$("q").value;filter=f}
+$("res").innerHTML=page==="list"?items(db.items.filter(s=>hit(s.name,s.cat))):BASE.map((b,i)=>hit(b[0],b[1])?row({name:b[0]},b[1],"選ぶ","#new/"+i):"").join("")||"<p>見つかりません。手入力で登録できます。</p>"}
+function render(){
+let[page,id]=(location.hash.slice(1)||"home").split("/");const s=db.items.find(x=>x.id===id);let html,plans,draft;
+if(page==="new"){const b=BASE[id];plans=b&&b[2];draft=b?{name:b[0],cat:b[1],plan:plans[0][0],price:plans[0][1],cycle:plans[0][2],date:""}:{name:"",cat:"その他",plan:"",price:"",cycle:1,date:""};html=pages.form(draft,plans)}
+else if(page==="d"||page==="edit"){if(!s){location.replace("#list");return}draft=s;html=page==="d"?pages.d(s):pages.form(s)}
+else{if(!pages[page])page="home";html=pages[page]()}
+$("app").innerHTML=html;
+const tab=page==="d"||page==="edit"?"list":page==="new"?"add":["stats","sched"].includes(page)?"home":page;
+$("nav").innerHTML=[["home","ホーム","M3 11l9-8 9 8v10H3z"],["list","サービス","M4 6h16M4 12h16M4 18h16"],["add","追加","M12 5v14M5 12h14"],["settings","設定","M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6"]].map(([k,l,p])=>`<a href="#${k}" class="${k===tab?"cur":""}"><svg viewBox="0 0 24 24"><path d="${p}"/></svg>${l}</a>`).join("");
+if($("res")){results(page);$("q").oninput=$("f").onchange=()=>results(page)}
+if($("form")){const f=$("form").elements;let plan=draft.plan;
+if($("pl"))$("pl").onchange=e=>{const p=plans[e.target.value];plan=p[0];f.price.value=p[1];f.cycle.value=p[2]};
+$("form").onsubmit=e=>{e.preventDefault();const name=f.name.value.trim();if(!name)return;
+const v={name,price:Math.max(0,+f.price.value),cycle:+f.cycle.value,cat:f.cat.value,date:f.date.value,plan:f.plan?f.plan.value:plan};
+if(page==="edit"){Object.assign(s,v);save();history.back()}else{const n=make(v.name,v.price,v.cycle,v.cat,v.date,v.plan);db.items.push(n);save();location.replace("#d/"+n.id)}}}
+if($("del"))$("del").onclick=()=>{if(confirm("削除しますか？")){db.items=db.items.filter(x=>x!==s);save();location.replace("#list")}};
+document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
+document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{month+=+b.dataset.m;render()});
+if($("nick")){$("nick").oninput=e=>{db.name=e.target.value;save()};$("nt").onchange=e=>{db.notify=e.target.checked;save()};
+$("demo").onclick=()=>{if(confirm("今の登録内容をサンプルに置き換えますか？")){db.items=sample();save();location.hash="home"}};
+$("clear").onclick=()=>{if(confirm("すべての登録内容を削除しますか？")){db.items=[];save();location.hash="home"}}}}
+onhashchange=()=>{render();scrollTo(0,0)};save();render();
+</script></body></html>
