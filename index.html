@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SAVEY サブスク年間総額チェック</title>
+<link rel="manifest" href="manifest.json">
+<meta name="claude:search" content="使っているサブスクをタップすると年間と月間の合計がわかる試作アプリ。金額と支払い周期は編集でき、独自サービスの追加、要望の送信ができ、開発者は価格一覧を更新できる。サブスク管理、固定費計算。">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#eef3ff;--fg:#14205c;--card:#fff;--on:#2f4bd8;--hi:#ffd84a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1638;--fg:#eaf0ff;--card:#1b2454;--on:#5470ff;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1638;--fg:#eaf0ff;--card:#1b2454;--on:#5470ff;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,"Hiragino Sans",sans-serif}
+main{max-width:480px;margin:auto;padding:16px}
+header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--hi);color:#14205c;border-radius:0 0 24px 24px;padding:14px 20px;z-index:11}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:12}
+#year{font-size:clamp(40px,13vw,60px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+h1,h2{font-size:15px;margin:0}
+h2{margin:20px 0 8px}
+#chips{display:flex;flex-wrap:wrap;gap:8px}
+button,input,select{font:inherit;color:inherit;border:2px solid transparent;border-radius:12px;background:var(--card);padding:8px 12px}
+button[aria-pressed=true]{background:var(--on);color:#fff}
+:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+.row,form{display:grid;grid-template-columns:1fr 90px 76px;gap:6px;align-items:center;margin-bottom:6px}
+.row input,.row select,form input{width:100%;min-width:0;padding:8px}
+form button{grid-column:1/-1}
+small{display:block}
+textarea{width:100%;font:inherit;color:inherit;background:var(--card);border:0;border-radius:12px;padding:10px}
+#reqs li{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<header><h1>SAVEY　あなたのサブスクは年間</h1><div id="year" aria-live="polite">¥0</div><div id="month">月あたり ¥0</div></header>
+<h2>使っているものをタップ</h2>
+<div id="chips"></div>
+<h2>独自のサービスを追加</h2>
+<form id="add"><input id="n" placeholder="サービス名" aria-label="サービス名" required><input id="p" type="number" min="0" placeholder="円" aria-label="金額" required><span>月額</span><button>追加する</button></form>
+<h2>金額を直す</h2>
+<div id="list"></div>
+<small>最初に入っている金額は試作用の仮の値です。実際の契約に合わせて直してください。入力内容はページを閉じると消えます。</small>
+<section id="reqbox" hidden><h2>要望を送る</h2><textarea id="req" rows="3" maxlength="300" aria-label="要望" placeholder="追加してほしいサービス、価格の間違いなど"></textarea><button type="button" id="send">送信する</button><small id="sent" role="status">送った内容は開発者が確認できます。</small></section>
+<section id="admin" hidden><h2>開発者用：価格一覧</h2><small id="upd"></small><textarea id="cat" rows="12" aria-label="価格一覧（サービス名,月額）"></textarea><button type="button" id="save">一覧を保存</button> <button type="button" id="ask">AI確認用の文章を作る</button><small id="msg" role="status"></small><textarea id="prompt" rows="8" aria-label="AI確認用の文章" hidden></textarea><h2>届いた要望</h2><ul id="reqs"></ul></section>
+</main>
+<script>
+const S=[["Netflix",1590],["Amazon プライム",600],["YouTube Premium",1280],["Disney+",1140],["U-NEXT",2189],["Spotify",1080],["Apple Music",1080],["iCloud+",150],["Nintendo Switch Online",306],["PlayStation Plus",850],["ChatGPT Plus",3000],["Duolingo",1300]].map(([n,p])=>({n,p,c:1,on:false}));
+const $=id=>document.getElementById(id),yen=v=>"¥"+Math.round(v).toLocaleString("ja-JP");
+function total(){const y=S.filter(s=>s.on).reduce((a,s)=>a+s.p*(s.c?12:1),0);$("year").textContent=yen(y);$("month").textContent="月あたり "+yen(y/12)}
+function el(t,props){return Object.assign(document.createElement(t),props)}
+function draw(){
+$("chips").replaceChildren(...S.map(s=>{const b=el("button",{type:"button",textContent:s.n});b.setAttribute("aria-pressed",s.on);b.onclick=()=>{s.on=!s.on;b.setAttribute("aria-pressed",s.on);list();total()};return b}));
+list();total()}
+function list(){
+const rows=S.filter(s=>s.on).map(s=>{const r=el("div",{className:"row"}),i=el("input",{type:"number",min:0,value:s.p,ariaLabel:s.n+"の金額"}),c=el("select",{ariaLabel:s.n+"の支払い周期"});
+c.append(new Option("月額",1),new Option("年額",0));c.value=s.c;
+i.oninput=()=>{s.p=Math.max(0,+i.value||0);total()};c.onchange=()=>{s.c=+c.value;total()};
+r.append(el("span",{textContent:s.n}),i,c);return r});
+$("list").replaceChildren(...(rows.length?rows:[el("p",{textContent:"上から選ぶと、ここで金額を変更できます。"})]))}
+$("add").onsubmit=e=>{e.preventDefault();S.push({n:$("n").value,p:Math.max(0,+$("p").value),c:1,on:true});e.target.reset();draw()};
+draw();
+const lines=a=>a.map(x=>x.n+","+x.p).join("\n");
+const parse=t=>t.split("\n").filter(l=>l.trim()).map(l=>{const k=l.lastIndexOf(","),n=l.slice(0,k).trim(),v=l.slice(k+1).trim();if(k<1||!n||!/^\d+$/.test(v))throw new Error(l);return{n,p:+v}});
+function apply(items){for(const x of items){const s=S.find(s=>s.n===x.n);if(s)s.p=x.p;else S.push({n:x.n,p:x.p,c:1,on:false})}for(let i=S.length-1;i>=0;i--)if(!S[i].on&&!items.some(x=>x.n===S[i].n))S.splice(i,1);draw()}
+(async()=>{
+const db=await window.claude?.use("db"),user=await window.claude?.use("user");
+if(!db||!user)return;
+let items=S.map(({n,p})=>({n,p}));
+const ref=db.doc("catalog/main");let loaded=false;
+try{const d=await ref.get();if(d.exists){items=d.data().items;apply(items);$("upd").textContent="最終保存："+d.data().updated}loaded=true}catch(e){$("msg").textContent="一覧を読み込めませんでした。再度開いてください。"}
+const id=await user.id();
+if(id){$("reqbox").hidden=false;$("send").onclick=async()=>{const t=$("req").value.trim();if(!t)return;$("send").disabled=true;
+try{const r=db.doc("requests/"+id),d=await r.get(),old=d.exists?d.data().items:[];await r.set({items:[...old,{t,at:new Date().toLocaleDateString("ja-JP")}].slice(-20)});$("req").value="";$("sent").textContent="送信しました。ありがとうございます。"}catch(e){$("sent").textContent="送信できませんでした。時間をおいて試してください。"}$("send").disabled=false}}
+if(!await user.canEdit())return;
+$("admin").hidden=false;$("cat").value=lines(items);$("save").disabled=!loaded;
+$("save").onclick=async()=>{try{const next=parse($("cat").value),updated=new Date().toLocaleDateString("ja-JP");await ref.set({items:next,updated});items=next;apply(items);$("upd").textContent="最終保存："+updated;$("msg").textContent="保存しました。"}catch(e){$("msg").textContent="保存できません。「サービス名,数字」の形か確認してください："+e.message}};
+$("ask").onclick=()=>{const a=$("prompt");a.hidden=false;a.value="次のサブスクについて、日本向けの料金改定があったかをWeb検索で確認してください。公式サイトを優先し、改定があったものだけを、旧価格・新価格・適用日・プラン名・出典URLつきで教えてください。確認できないものは「未確認」としてください。\n"+$("upd").textContent+"\nサービス名,月額（円）\n"+lines(items);a.select();$("msg").textContent="下の文章をコピーしてAIに送ってください。"};
+try{const q=await db.collection("requests").get();const all=q.docs.flatMap(d=>d.data().items||[]);$("reqs").replaceChildren(...(all.length?all.map(r=>el("li",{textContent:r.at+"　"+r.t})):[el("li",{textContent:"まだありません。"})]))}catch(e){$("reqs").textContent="要望を読み込めませんでした。"}
+})();
+</script>
+</body>
+</html>
